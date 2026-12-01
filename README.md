@@ -47,7 +47,7 @@ Python 3.11 · Flask 3.1 · TensorFlow/Keras 2.18 · scikit-learn · imbalanced-
 
 1. Clone the repo:
    ```
-   git clone https://github.com/viju03-tech/SecureNet-AI.git
+   git clone https://github.com/xi3ju/SecureNet-AI.git
    cd SecureNet-AI
    ```
 2. Install dependencies:
@@ -76,4 +76,4 @@ Python 3.11 · Flask 3.1 · TensorFlow/Keras 2.18 · scikit-learn · imbalanced-
 
 ## 👩‍💻 Author
 
-**Viju B** — B.E. CSE, Sathyabama Institute of Science and Technology · [GitHub](https://github.com/viju03-tech) · [LinkedIn](https://www.linkedin.com/in/viju-b-4499823b4)
+**Viju B** — B.E. CSE, Sathyabama Institute of Science and Technology · [GitHub](https://github.com/xi3ju) · [LinkedIn](https://www.linkedin.com/in/viju-b-4499823b4)
