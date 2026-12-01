@@ -1,11 +1,17 @@
-# 🛡️ SecureNet AI — Network Intrusion Detection System
+<div align="center">
 
-A Flask web app that detects network attacks in real time using a **CNN-LSTM deep learning model** trained on the **CIC-IDS2017** dataset.
+<img src="assets/banner.png" width="100%" alt="SecureNet AI — Network Intrusion Detection System"/>
 
 ![Python](https://img.shields.io/badge/Python-3.11-3776AB?style=for-the-badge&logo=python&logoColor=white)
 ![TensorFlow](https://img.shields.io/badge/TensorFlow-2.18-FF6F00?style=for-the-badge&logo=tensorflow&logoColor=white)
 ![Flask](https://img.shields.io/badge/Flask-3.1-000000?style=for-the-badge&logo=flask&logoColor=white)
 ![scikit-learn](https://img.shields.io/badge/scikit--learn-1.7-F7931E?style=for-the-badge&logo=scikit-learn&logoColor=white)
+
+**A Flask web app that detects network attacks in real time using a CNN-LSTM deep learning model trained on the CIC-IDS2017 dataset.**
+
+</div>
+
+---
 
 ## 📊 Results
 
@@ -21,7 +27,6 @@ Strong on the attacks that matter most — **BENIGN F1 0.98, DDoS F1 0.99, PortS
 ## 🧠 Model
 
 ![Architecture](assets/architecture.png)
-
 
 **CNN-LSTM, 15 attack classes** — Conv1D(64) → Dropout → Conv1D(128) → Dropout → LSTM(100) → Dense softmax. CNN layers learn local patterns in network flows; the LSTM learns the sequence. Trained with early stopping, learning-rate reduction and checkpointing (20 epochs max, GPU).
 
@@ -66,6 +71,8 @@ Python 3.11 · Flask 3.1 · TensorFlow/Keras 2.18 · scikit-learn · imbalanced-
 ## 📦 Dataset
 
 [CIC-IDS2017](https://www.unb.ca/cic/datasets/ids-2017.html) by the Canadian Institute for Cybersecurity. The raw CSVs are too large for GitHub, so download them separately (see Setup step 3).
+
+---
 
 ## 👩‍💻 Author
 
