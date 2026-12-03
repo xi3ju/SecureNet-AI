@@ -1,0 +1,53 @@
+# TRACEN CI — SecureNet AI
+# Fails the build on broken code (syntax errors, undefined names, failing
+# unit tests, or an unreadable training notebook). Runs on every push to
+# main and on every pull request.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  lint:
+    name: Syntax + undefined-name check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install linter
+        run: pip install flake8
+      - name: Compile check
+        run: python -m py_compile app.py tracen_utils.py tests/test_tracen_utils.py
+      - name: Lint (E9 syntax errors, F821 undefined names)
+        run: python -m flake8 app.py tracen_utils.py tests/test_tracen_utils.py --select=E9,F821 --max-line-length=120
+
+  unit-tests:
+    name: Resilience unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install test deps
+        run: pip install pytest pandas numpy
+      - name: Run tests
+        run: python -m pytest tests/ -q
+
+  notebook-check:
+    name: Training notebook is valid
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install nbformat
+        run: pip install nbformat
+      - name: Validate notebook JSON
+        run: python -c "import nbformat; nbformat.read('network-intrusion-detection-cic-ids-dataset.ipynb', as_version=4); print('notebook OK')"
