@@ -1,4 +1,5 @@
 dataset/*.csv
+.cache/
 *.db
 __pycache__/
 *.pyc

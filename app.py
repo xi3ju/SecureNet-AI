@@ -1,4 +1,13 @@
 from flask import Flask, render_template, request, jsonify, session, redirect, url_for
+from functools import wraps
+
+from tracen_utils import (
+    RateLimiter,
+    env_or_warn,
+    load_cached_dataset,
+    retry_with_backoff,
+    save_cached_dataset,
+)
 import numpy as np
 import pandas as pd
 import pickle
@@ -14,11 +23,38 @@ import sqlite3
 from datetime import datetime
 import hashlib
 import os
-from sklearn.preprocessing import StandardScaler
+from sklearn.preprocessing import LabelEncoder, StandardScaler
 import json
 
 app = Flask(__name__)
-app.secret_key = 'network_intrusion_detection_secret_key_2024'
+# TRACEN: secrets come from the environment, never hardcoded in the repo.
+app.secret_key = env_or_warn("FLASK_SECRET_KEY", "dev-only-change-me")
+
+# TRACEN Topic 1: per-IP rate limits (in-memory; this is a single-process
+# demo — if the app ever runs on several workers, move this state to Redis).
+login_limiter = RateLimiter(limit=10, window_seconds=60)
+predict_limiter = RateLimiter(limit=30, window_seconds=60)
+
+
+def _rate_limit(limiter):
+    """Flask decorator: answer 429 + Retry-After once the limit is hit."""
+    def decorator(fn):
+        @wraps(fn)
+        def wrapper(*args, **kwargs):
+            if request.method == "POST":
+                allowed, retry_after = limiter.is_allowed(
+                    request.remote_addr or "unknown")
+                if not allowed:
+                    resp = jsonify({
+                        "error": "Rate limit exceeded",
+                        "retry_after_seconds": int(retry_after) + 1,
+                    })
+                    resp.status_code = 429
+                    resp.headers["Retry-After"] = str(int(retry_after) + 1)
+                    return resp
+            return fn(*args, **kwargs)
+        return wrapper
+    return decorator
 
 class NetworkIntrusionDetector:
     def __init__(self):
@@ -59,24 +95,36 @@ class NetworkIntrusionDetector:
         ]
         
         print("Loading CIC-IDS datasets...")
-        all_data = []
-        for file_path in dataset_files:
-            try:
-                if os.path.exists(file_path):
-                    df = pd.read_csv(file_path)
-                    df.columns = df.columns.str.strip()
-                    print(f"✓ {os.path.basename(file_path)}: {df.shape[0]:,} records")
-                    all_data.append(df)
-                else:
-                    print(f"✗ File not found: {file_path}")
-            except Exception as e:
-                print(f"✗ Error loading {file_path}: {e}")
+        # TRACEN Topic 2: reuse the cached combined dataset when the source
+        # CSVs are unchanged (cache key = file mtimes + sizes, TTL 7 days).
+        # A stale or corrupt cache is ignored and the CSVs are re-read.
+        cached = load_cached_dataset(dataset_files, cache_dir=".cache")
+        if cached is not None:
+            all_data = [cached]
+            _from_cache = True
+        else:
+            _from_cache = False
+            all_data = []
+            for file_path in dataset_files:
+                try:
+                    if os.path.exists(file_path):
+                        df = pd.read_csv(file_path)
+                        df.columns = df.columns.str.strip()
+                        print(f"✓ {os.path.basename(file_path)}: {df.shape[0]:,} records")
+                        all_data.append(df)
+                    else:
+                        print(f"✗ File not found: {file_path}")
+                except Exception as e:
+                    print(f"✗ Error loading {file_path}: {e}")
         
         if all_data:
             print("Combining datasets...")
             combined_data = pd.concat(all_data, ignore_index=True)
             combined_data = combined_data.replace([np.inf, -np.inf], np.nan)
             combined_data = combined_data.fillna(0)
+            if not _from_cache:
+                save_cached_dataset(combined_data, dataset_files,
+                                    cache_dir=".cache")
             
             label_col = 'Label'
             features = combined_data.drop(columns=[label_col])
@@ -167,7 +215,10 @@ class NetworkIntrusionDetector:
             try:
                 le = LabelEncoder()
                 df[col] = le.fit_transform(df[col].astype(str))
-            except:
+            except Exception as e:
+                # TRACEN: never fail silently — log it; the column is
+                # zero-filled so prediction can still proceed.
+                print(f"Label encoding failed for column {col}: {e}")
                 df[col] = 0
         
         numeric_columns = df.select_dtypes(include=[np.number]).columns
@@ -253,45 +304,72 @@ def init_db():
     conn.close()
 
 def send_alert_email(detection_data):
-    try:
-        smtp_server = "smtp.gmail.com"
-        smtp_port = 587
-        sender_email = "ayushtiwari.creatorslab@gmail.com"
-        sender_password = "tecx bcym vxdz dtni"
-        receiver_email = "ayush.qriocity@gmail.com"
-        
-        message = MIMEMultipart()
-        message["From"] = sender_email
-        message["To"] = receiver_email
-        message["Subject"] = f"SECURITY ALERT: {detection_data['attack_type']} Detected"
-        
-        body = f"""
+    """Send a high-confidence attack alert email (TRACEN Topics 10-13).
+
+    Credentials come ONLY from the environment — never hardcoded.
+    If SECURENET_SMTP_PASSWORD is unset, alerts are disabled with a clear
+    log line (the detection is still recorded with alert_sent=False).
+    The send has a strict 10s timeout and retries transient SMTP/network
+    failures with exponential backoff + jitter (max 3 attempts); auth
+    failures are NOT retried.
+    """
+    smtp_server = os.environ.get("SECURENET_SMTP_SERVER", "smtp.gmail.com")
+    smtp_port = int(os.environ.get("SECURENET_SMTP_PORT", "587"))
+    sender_email = os.environ.get("SECURENET_SMTP_USER")
+    sender_password = os.environ.get("SECURENET_SMTP_PASSWORD")
+    receiver_email = os.environ.get("SECURENET_ALERT_TO")
+
+    if not sender_email or not sender_password or not receiver_email:
+        print("[alert] email alerts disabled — set SECURENET_SMTP_USER, "
+              "SECURENET_SMTP_PASSWORD and SECURENET_ALERT_TO to enable them. "
+              "Detection still recorded.")
+        return False
+
+    message = MIMEMultipart()
+    message["From"] = sender_email
+    message["To"] = receiver_email
+    message["Subject"] = f"SECURITY ALERT: {detection_data['attack_type']} Detected"
+
+    body = f"""
         NETWORK INTRUSION DETECTED
-        
+
         Attack Type: {detection_data['attack_type']}
         Confidence: {detection_data['confidence']:.2%}
         Timestamp: {detection_data['timestamp']}
         Source IP: {detection_data.get('source_ip', 'Unknown')}
         Destination IP: {detection_data.get('dest_ip', 'Unknown')}
-        
+
         Immediate action may be required to secure your network.
-        
+
         Network Intrusion Detection System
         """
-        
-        message.attach(MIMEText(body, "plain"))
-        
-        server = smtplib.SMTP(smtp_server, smtp_port)
-        server.starttls()
-        server.login(sender_email, sender_password)
-        text = message.as_string()
-        server.sendmail(sender_email, receiver_email, text)
-        server.quit()
-        
+    message.attach(MIMEText(body, "plain"))
+
+    def _send():
+        server = smtplib.SMTP(smtp_server, smtp_port, timeout=10)
+        try:
+            server.starttls()
+            server.login(sender_email, sender_password)
+            server.sendmail(sender_email, receiver_email,
+                            message.as_string())
+        finally:
+            server.quit()
+
+    try:
+        retry_with_backoff(
+            _send, max_attempts=3, base_delay=1.0,
+            retriable_exceptions=(smtplib.SMTPException, TimeoutError,
+                                  OSError),
+            non_retriable_exceptions=(smtplib.SMTPAuthenticationError,))
         return True
-    except Exception as e:
-        print(f"Email sending failed: {e}")
+    except smtplib.SMTPAuthenticationError:
+        print("[alert] SMTP authentication failed — check SECURENET_SMTP_USER / "
+              "SECURENET_SMTP_PASSWORD. Not retried.")
         return False
+    except Exception as e:
+        print(f"[alert] email sending failed after retries: {e}")
+        return False
+
 
 def simulate_network_traffic():
     if detector.simulation_data is None:
@@ -371,44 +449,10 @@ def simulate_network_traffic():
             time.sleep(random.uniform(1, 2))
             
         except Exception as e:
-            print(f"Simulation error: {e}")
-            time.sleep(1)
-            
-            prediction = detector.predict(network_packet)
-            
-            result = {
-                'id': len(detector.results_queue) + 1,
-                'timestamp': datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
-                'attack_type': prediction['attack_type'],
-                'confidence': prediction['confidence'],
-                'is_attack': prediction['is_attack'],
-                'source_ip': f"192.168.{random.randint(1, 255)}.{random.randint(1, 255)}",
-                'dest_ip': f"10.0.{random.randint(1, 255)}.{random.randint(1, 255)}"
-            }
-            
-            detector.results_queue.append(result)
-            if len(detector.results_queue) > 100:
-                detector.results_queue.pop(0)
-            
-            conn = sqlite3.connect('network_intrusion.db')
-            c = conn.cursor()
-            c.execute('''INSERT INTO detections 
-                        (attack_type, confidence, source_ip, dest_ip, alert_sent)
-                        VALUES (?, ?, ?, ?, ?)''',
-                     (result['attack_type'], result['confidence'], 
-                      result['source_ip'], result['dest_ip'], False))
-            
-            if result['is_attack'] and result['confidence'] > detector.alert_threshold:
-                if send_alert_email(result):
-                    c.execute('UPDATE detections SET alert_sent = TRUE WHERE id = ?', 
-                             (c.lastrowid,))
-            
-            conn.commit()
-            conn.close()
-            
-            time.sleep(random.uniform(1, 3))
-            
-        except Exception as e:
+            # TRACEN resilience: log the transient error and continue
+            # with the next record. (A leftover duplicate block used to
+            # sit here and referenced an undefined variable, which killed
+            # the whole simulation thread on the first transient error.)
             print(f"Simulation error: {e}")
             time.sleep(1)
 
@@ -417,6 +461,7 @@ def index():
     return render_template('index.html')
 
 @app.route('/login', methods=['GET', 'POST'])
+@_rate_limit(login_limiter)
 def login():
     if request.method == 'POST':
         email = request.form['email']
@@ -502,6 +547,7 @@ def get_results():
     })
 
 @app.route('/predict', methods=['POST'])
+@_rate_limit(predict_limiter)
 def predict():
     if 'user_id' not in session:
         return jsonify({'error': 'Unauthorized'}), 401
