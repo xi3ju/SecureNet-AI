@@ -92,3 +92,16 @@ Run all cells to reproduce data prep, SMOTE, training and evaluation (accuracy c
 ## ð©âð» Author
 
 **Viju B** â B.E. CSE, Sathyabama Institute of Science and Technology Â· [GitHub](https://github.com/xi3ju) Â· [LinkedIn](https://www.linkedin.com/in/viju-b-4499823b4)
+
+## Model files
+
+The `models/` folder holds the trained model, the scaler and the label encoder:
+
+- `cnn_lstm_intrusion_model.keras` - the trained CNN-LSTM model.
+- `best_cnn_lstm_model.h5` - the best checkpoint of the trained model.
+- `scaler.pkl` - the scaler used to normalize features before prediction.
+- `label_encoder.pkl` - the label encoder that maps predictions back to attack names.
+
+
+
+
