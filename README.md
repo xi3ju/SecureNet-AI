@@ -113,3 +113,11 @@ The `models/` folder holds the trained model, the scaler and the label encoder:
 2. Sign up for an account, then log in. Accounts are stored in SQLite.
 3. From the dashboard, paste network flow features or upload them to get an instant attack classification.
 4. The result names the predicted class, such as BENIGN, DDoS, or PortScan.
+
+
+## How a prediction is made
+
+1. **Features in:** the app takes network flow features, pasted in or uploaded from the dashboard.
+2. **Scaled:** the scaler (`models/scaler.pkl`) normalizes the features before they are passed to the model.
+3. **Model:** the CNN-LSTM model (`models/best_cnn_lstm_model.h5`) classifies the flow. The CNN layers learn local patterns in network flows and the LSTM layer learns the sequence.
+4. **Label out:** the label encoder (`models/label_encoder.pkl`) maps the model's numeric prediction back to an attack name, such as BENIGN, DDoS, or PortScan.
