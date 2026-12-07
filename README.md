@@ -61,6 +61,12 @@ Python 3.11 · Flask 3.1 · TensorFlow/Keras 2.18 · scikit-learn · imbalanced-
    ```
 5. Open http://localhost:5000
 
+## 📓 Run the training notebook
+
+`jupyter notebook network-intrusion-detection-cic-ids-dataset.ipynb`
+
+Run all cells to reproduce data prep, SMOTE, training and evaluation (accuracy curves and confusion matrix). You need the CIC-IDS2017 CSVs in `dataset/` first — see Setup step 3.
+
 ## 📁 Project Structure
 
 - `app.py` — Flask application
