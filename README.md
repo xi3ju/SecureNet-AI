@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/banner.png" width="100%" alt="SecureNet AI — Network Intrusion Detection System"/>
+<img src="assets/banner.png" width="100%" alt="SecureNet AI â Network Intrusion Detection System"/>
 
 ![Python](https://img.shields.io/badge/Python-3.11-3776AB?style=for-the-badge&logo=python&logoColor=white)
 ![TensorFlow](https://img.shields.io/badge/TensorFlow-2.18-FF6F00?style=for-the-badge&logo=tensorflow&logoColor=white)
@@ -13,7 +13,7 @@
 
 ---
 
-## 📊 Results
+## ð Results
 
 | Metric | Score |
 |:---|:---:|
@@ -22,28 +22,28 @@
 | Best validation accuracy | 97.41% |
 | Final training accuracy | 97.17% |
 
-Strong on the attacks that matter most — **BENIGN F1 0.98, DDoS F1 0.99, PortScan F1 0.91, DoS Hulk F1 0.99**. Rare classes with almost no samples in the data (Bot: 62 flows, Infiltration: 2, SQL Injection: 1) score near 0 — an honest data limitation, not a model bug. Macro-average F1 is 0.59 for the same reason.
+Strong on the attacks that matter most â **BENIGN F1 0.98, DDoS F1 0.99, PortScan F1 0.91, DoS Hulk F1 0.99**. Rare classes with almost no samples in the data (Bot: 62 flows, Infiltration: 2, SQL Injection: 1) score near 0 â an honest data limitation, not a model bug. Macro-average F1 is 0.59 for the same reason.
 
-## 🧠 Model
+## ð§  Model
 
 ![Architecture](assets/architecture.png)
 
-**CNN-LSTM, 15 attack classes** — Conv1D(64) → Dropout → Conv1D(128) → Dropout → LSTM(100) → Dense softmax. CNN layers learn local patterns in network flows; the LSTM learns the sequence. Trained with early stopping, learning-rate reduction and checkpointing (20 epochs max, GPU).
+**CNN-LSTM, 15 attack classes** â Conv1D(64) â Dropout â Conv1D(128) â Dropout â LSTM(100) â Dense softmax. CNN layers learn local patterns in network flows; the LSTM learns the sequence. Trained with early stopping, learning-rate reduction and checkpointing (20 epochs max, GPU).
 
 **Classes detected:** BENIGN, DDoS, PortScan, DoS Hulk, DoS GoldenEye, DoS slowloris, DoS Slowhttptest, FTP-Patator, SSH-Patator, Bot, Web Attack (Brute Force / XSS / SQL Injection), Infiltration, Heartbleed.
 
-## ✨ Features
+## â¨ Features
 
-- 🔐 User signup and login (SQLite)
-- 📈 Dashboard for traffic analysis and attack detection
-- 🔍 Paste or upload network flow features → instant attack classification
-- 📓 Full training notebook with accuracy curves and confusion matrix
+- ð User signup and login (SQLite)
+- ð Dashboard for traffic analysis and attack detection
+- ð Paste or upload network flow features â instant attack classification
+- ð Full training notebook with accuracy curves and confusion matrix
 
-## 🛠️ Tech Stack
+## ð ï¸ Tech Stack
 
-Python 3.11 · Flask 3.1 · TensorFlow/Keras 2.18 · scikit-learn · imbalanced-learn (SMOTE) · pandas · NumPy · SQLite · HTML/CSS/JS
+Python 3.11 Â· Flask 3.1 Â· TensorFlow/Keras 2.18 Â· scikit-learn Â· imbalanced-learn (SMOTE) Â· pandas Â· NumPy Â· SQLite Â· HTML/CSS/JS
 
-## 🚀 Setup
+## ð Setup
 
 1. Clone the repo:
    ```
@@ -61,25 +61,34 @@ Python 3.11 · Flask 3.1 · TensorFlow/Keras 2.18 · scikit-learn · imbalanced-
    ```
 5. Open http://localhost:5000
 
-## 📓 Run the training notebook
+## ð Run the training notebook
 
 `jupyter notebook network-intrusion-detection-cic-ids-dataset.ipynb`
 
-Run all cells to reproduce data prep, SMOTE, training and evaluation (accuracy curves and confusion matrix). You need the CIC-IDS2017 CSVs in `dataset/` first — see Setup step 3.
+Run all cells to reproduce data prep, SMOTE, training and evaluation (accuracy curves and confusion matrix). You need the CIC-IDS2017 CSVs in `dataset/` first â see Setup step 3.
 
-## 📁 Project Structure
+## ð Project Structure
 
-- `app.py` — Flask application
-- `models/` — trained model, scaler and label encoder
-- `templates/` — HTML pages
-- `network-intrusion-detection-cic-ids-dataset.ipynb` — model training notebook (data prep, SMOTE, training, evaluation)
+- `app.py` â Flask application
+- `models/` â trained model, scaler and label encoder
+- `templates/` â HTML pages
+- `network-intrusion-detection-cic-ids-dataset.ipynb` â model training notebook (data prep, SMOTE, training, evaluation)
 
-## 📦 Dataset
+## ð¦ Dataset
 
 [CIC-IDS2017](https://www.unb.ca/cic/datasets/ids-2017.html) by the Canadian Institute for Cybersecurity. The raw CSVs are too large for GitHub, so download them separately (see Setup step 3).
 
 ---
 
-## 👩‍💻 Author
+## Limitations
 
-**Viju B** — B.E. CSE, Sathyabama Institute of Science and Technology · [GitHub](https://github.com/xi3ju) · [LinkedIn](https://www.linkedin.com/in/viju-b-4499823b4)
+- Rare attack classes score near 0 because they have almost no samples in the data (Bot: 62 flows, Infiltration: 2, SQL Injection: 1) — a data limitation, not a model bug. Macro-average F1 is 0.59 for the same reason.
+- The CIC-IDS2017 CSVs are not in this repo — download them separately (see Setup step 3).
+- `python app.py` runs the Flask development server; it is not a production deployment.
+
+
+---
+
+## ð©âð» Author
+
+**Viju B** â B.E. CSE, Sathyabama Institute of Science and Technology Â· [GitHub](https://github.com/xi3ju) Â· [LinkedIn](https://www.linkedin.com/in/viju-b-4499823b4)
