@@ -129,3 +129,11 @@ The `models/` folder holds the trained model, the scaler and the label encoder:
 - **Strong classes:** the model scores well where it has data — BENIGN F1 0.98, DDoS F1 0.99, PortScan F1 0.91, and DoS Hulk F1 0.99.
 - **Macro-average F1 is 0.59:** the macro average treats all 15 classes equally, so the rare classes pull it down even though the common classes score high.
 - **Rare classes score near 0:** Bot has only 62 flows, Infiltration 2, and SQL Injection 1 in the data, so there is almost nothing to learn from or test on. This is a data limitation, not a model bug.
+
+
+## Data preparation
+
+- **Dataset:** the training data is the CIC-IDS2017 dataset. Download the CSV files (search "CIC-IDS2017 UNB") and place them in a `dataset/` folder — the CSVs are too large to be stored in this repository.
+- **Class imbalance:** the notebook uses SMOTE to balance the classes before training, because some attack classes have very few flows.
+- **Scaling:** features are normalized with the scaler saved as `models/scaler.pkl`, so training and prediction use the same scaling.
+- **Reproducing it:** run all cells of `network-intrusion-detection-cic-ids-dataset.ipynb` to reproduce data preparation, SMOTE, training, and evaluation.
