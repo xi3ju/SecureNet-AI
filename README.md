@@ -137,3 +137,11 @@ The `models/` folder holds the trained model, the scaler and the label encoder:
 - **Class imbalance:** the notebook uses SMOTE to balance the classes before training, because some attack classes have very few flows.
 - **Scaling:** features are normalized with the scaler saved as `models/scaler.pkl`, so training and prediction use the same scaling.
 - **Reproducing it:** run all cells of `network-intrusion-detection-cic-ids-dataset.ipynb` to reproduce data preparation, SMOTE, training, and evaluation.
+
+
+## Troubleshooting
+
+- **Dataset not found:** the CIC-IDS2017 CSVs are not stored in this repository. Download them and place them in a `dataset/` folder before running the notebook.
+- **Model files missing:** the app needs the trained model, scaler, and label encoder in `models/` to make predictions. If a file is missing, re-run the training notebook, which reproduces training and evaluation.
+- **App will not start:** make sure the dependencies are installed with `pip install -r requirements.txt` and that nothing else is already using port 5000.
+- **Notebook will not run:** start it with `jupyter notebook network-intrusion-detection-cic-ids-dataset.ipynb` after installing the dependencies.
