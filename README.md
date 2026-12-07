@@ -105,3 +105,11 @@ The `models/` folder holds the trained model, the scaler and the label encoder:
 
 
 
+
+
+## How to use the web app
+
+1. Start the app with `python app.py` and open http://localhost:5000.
+2. Sign up for an account, then log in. Accounts are stored in SQLite.
+3. From the dashboard, paste network flow features or upload them to get an instant attack classification.
+4. The result names the predicted class, such as BENIGN, DDoS, or PortScan.
