@@ -121,3 +121,11 @@ The `models/` folder holds the trained model, the scaler and the label encoder:
 2. **Scaled:** the scaler (`models/scaler.pkl`) normalizes the features before they are passed to the model.
 3. **Model:** the CNN-LSTM model (`models/best_cnn_lstm_model.h5`) classifies the flow. The CNN layers learn local patterns in network flows and the LSTM layer learns the sequence.
 4. **Label out:** the label encoder (`models/label_encoder.pkl`) maps the model's numeric prediction back to an attack name, such as BENIGN, DDoS, or PortScan.
+
+
+## Reading the results
+
+- **Headline numbers:** test accuracy is 97.41% on 113,229 test flows, and the weighted F1-score is 0.97. Weighted F1 weights each class by how many flows it has, so the common classes dominate it.
+- **Strong classes:** the model scores well where it has data — BENIGN F1 0.98, DDoS F1 0.99, PortScan F1 0.91, and DoS Hulk F1 0.99.
+- **Macro-average F1 is 0.59:** the macro average treats all 15 classes equally, so the rare classes pull it down even though the common classes score high.
+- **Rare classes score near 0:** Bot has only 62 flows, Infiltration 2, and SQL Injection 1 in the data, so there is almost nothing to learn from or test on. This is a data limitation, not a model bug.
